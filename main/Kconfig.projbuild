@@ -1,0 +1,35 @@
+menu "Sentinel DIV"
+
+config SDIV_COMPANION_UART_NUM
+    int "Companion UART peripheral number"
+    default 1
+    range 0 2
+    help
+        The ESP32-P4 UART that talks to the companion radio board (JanOS, ESP32-C5).
+        UART0 is the console, so the companion is on UART1 by default. The TX/RX GPIOs
+        and baud are run-time settings (comp_tx, comp_rx, comp_baud) so a build does not
+        have to be rebuilt to re-wire the header; these are only the fallback defaults.
+
+config SDIV_COMPANION_TX_GPIO
+    int "Companion UART TX GPIO (default)"
+    default 53
+    help
+        Tab5 GPIO wired to the companion board's console RX. 53 is the Tab5 Grove port TX
+        (the link MonsterC5 uses for the C5). Overridable at run time with the comp_tx
+        setting.
+
+config SDIV_COMPANION_RX_GPIO
+    int "Companion UART RX GPIO (default)"
+    default 54
+    help
+        Tab5 GPIO wired to the companion board's console TX. 54 is the Tab5 Grove port RX.
+        Overridable at run time with the comp_rx setting.
+
+config SDIV_COMPANION_BAUD
+    int "Companion UART baud (default)"
+    default 115200
+    help
+        JanOS runs its esp_console REPL on UART0 at 115200 8N1. Overridable at run time
+        with the comp_baud setting.
+
+endmenu

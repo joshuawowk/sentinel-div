@@ -1,0 +1,6 @@
+dependencies:
+  idf: ">=5.4"
+  # LVGL, esp_hosted and esp_wifi_remote are pulled in transitively by the shared
+  # components (sapp_gfx, sapp_net). div adds no managed components of its own: the
+  # wireless radios live on the companion board, reached over a plain hardware UART
+  # (esp_driver_uart, part of IDF), so there is nothing extra to fetch here.

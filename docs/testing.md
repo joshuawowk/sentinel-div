@@ -1,0 +1,64 @@
+# Sentinel DIV — testing
+
+## Host (no hardware)
+
+The companion protocol parser is pure C and is unit-tested on the PC under ASan/UBSan:
+
+```bash
+cmake -S tests/host -B build/host
+cmake --build build/host
+ctest --test-dir build/host -R test_janos_proto --output-on-failure
+```
+
+`tests/host/test_janos_proto.c` covers line classification (`[TOKEN]` vs text), `key=val`
+extraction (whole-key, truncation, hex ints), the error/busy markers, and the line splitter
+(CRLF, chunk boundaries, ANSI-escape stripping, overflow).
+
+## Target build
+
+```bash
+source ~/esp/esp-idf-v5.4.1/export.sh
+cd apps/div
+idf.py build            # -> build/sentinel-div.bin  (~1.3 MB)
+```
+
+## On a Tab5 (with a JanOS companion)
+
+The Tab5 and a JanOS ESP32-C5 are a shared bench; coordinate device-lock turns with the
+other sessions before any flashing or console I/O. Install and smoke-test through Sentinel:
+
+```bash
+tools/devrun.py apps/div/build/sentinel-div.bin "Sentinel DIV" -- \
+    bash -c 'tools/sappctl.py wait 20 && tools/sappctl.py info && tools/sappctl.py launcher'
+```
+
+### Exercising the companion headlessly
+
+With a JanOS C5 wired to the Tab5 Grove UART (TX53/RX54, 115200), use the console
+passthrough — no screen interaction needed:
+
+```bash
+PW=... # the app password (shown on screen / `password` on a USB console)
+tools/sappctl.py -n sentinel-div.local --password "$PW" complink      # link + presence
+tools/sappctl.py -n sentinel-div.local --password "$PW" comp version  # companion version
+tools/sappctl.py -n sentinel-div.local --password "$PW" comp radio    # active radio header
+tools/sappctl.py -n sentinel-div.local --password "$PW" comp ping      # expect pong
+```
+
+If `complink` shows the companion is not present, check the Grove wiring (TX↔RX crossed),
+the baud (`cfg comp_baud`), and that the C5 is powered and running JanOS.
+
+### On-screen
+
+Tap a category → a tool. Most tools open a live-output log: the companion's reply lines
+stream in (token lines highlighted, errors red, a radio-lease "busy" amber). Stop pauses the
+op; Back (or the keyboard **Esc**) leaves the screen and stops the op. The home screen's
+footer shows companion-link status; "Return to launcher" goes back to Sentinel.
+
+### What needs what
+
+- Wi-Fi / BLE tools: the C5's own radio — no extra module.
+- Sub-GHz tools: a CC1101 on the companion's swappable header.
+- 2.4 GHz / nRF24 tools: an nRF24L01+ on the header (one of CC1101/nRF24 at a time).
+- GPS tools: a GPS module on the companion.
+- IR and RFID/NFC: not available (see [design.md](design.md)).
