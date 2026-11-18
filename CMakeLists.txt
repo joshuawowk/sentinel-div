@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 
-# Shared components of this repository (tab5_board, sapp_*).
-set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../components")
-
+# Shared components come from the sentinel-components submodule at components/ (sapp_*,
+# tab5_board, ...). ESP-IDF adds a project's components/ dir to the search path automatically;
+# run `git submodule update --init` after cloning.
+#
 # Build only what div's `main` actually requires (recursively), not every component found
 # under components/. This keeps the KVM-only capture components (tc358743, usb_host_uvc) out
 # of the build.
