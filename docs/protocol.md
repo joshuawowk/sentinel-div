@@ -60,8 +60,8 @@ views are a per-screen concern.
   [WFACTL1] {"v":1,"type":"error","command":"console","code":"busy","reason":"radio_lease"}
   Command returned non-zero error code: 0x1 (ERROR)
   ```
-  the host sends `stop`, waits, and bounded-retries rather than rebooting. Status/read
-  commands are always admitted.
+  a tool surfaces it (the line is amber) and marks itself stopped so the user can Re-run; it
+  does not auto-retry in a loop and never reboots. Status/read commands are always admitted.
 - The CC1101 and nRF24 share a swappable header (one present at a time, auto-detected at
   companion boot). `radio` reports which is active; `init_nrf24` probes the nRF24.
 

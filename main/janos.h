@@ -43,6 +43,12 @@ void janos_send_raw(const char *data, size_t n);
 void janos_stop_ops(void);      /* "stop"        — Wi-Fi / nRF24 / BLE / 802.15.4 */
 void janos_subghz_stop(void);   /* "subghz_stop" — CC1101 */
 
+/* RX ownership: a screen's reader task holds this while open so the console `comp` command
+ * refuses rather than stealing bytes from it. Acquire/release are reference-counted. */
+void janos_rx_acquire(void);
+void janos_rx_release(void);
+bool janos_rx_busy(void);       /* a reader currently owns the RX stream */
+
 /* Milliseconds since the last RX byte (UINT32_MAX if never). */
 uint32_t janos_since_rx_ms(void);
 /* A line has been heard from the companion within the last few seconds. */

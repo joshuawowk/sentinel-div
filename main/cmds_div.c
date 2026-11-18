@@ -29,6 +29,10 @@ static void cmd_comp(int argc, char **argv)
         console_err("usage: comp <command words...>");
         return;
     }
+    if (janos_rx_busy()) {
+        console_err("a screen tool is using the companion; close it first");
+        return;
+    }
     char line[224];
     size_t pos = 0;
     for (int i = 1; i < argc; i++) {

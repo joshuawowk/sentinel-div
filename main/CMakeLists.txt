@@ -1,5 +1,5 @@
 idf_component_register(SRCS "main.c" "janos.c" "janos_proto.c" "reader.c" "logview.c"
-                            "ui_div.c" "waterfall.c" "cmds_div.c"
+                            "ui_div.c" "waterfall.c" "cmds_div.c" "prompt.c"
                             "screens/scr_wifi.c" "screens/scr_bluetooth.c" "screens/scr_nrf24.c"
                             "screens/scr_subghz.c" "screens/scr_tools.c" "screens/scr_about.c"
                        INCLUDE_DIRS "."

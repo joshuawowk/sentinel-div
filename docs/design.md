@@ -78,9 +78,10 @@ harder-to-test architecture.
   `Command returned non-zero error code` failure marker and the radio-lease `"code":"busy"`
   refusal.
 - **Radio ownership.** JanOS arbitrates its own radios. Two rules the host obeys: (1) issue
-  one mutating radio command at a time; on a `busy`/`radio_lease` refusal, send `stop`, wait,
-  and bounded-retry rather than reboot. (2) Background ops are stopped with `stop` (Wi-Fi,
-  nRF24, BLE, 802.15.4) or `subghz_stop` (CC1101). A screen always stops its op on exit.
+  one mutating radio command at a time; on a `busy`/`radio_lease` refusal a tool surfaces it
+  (the line is amber) and marks itself stopped so the user can Re-run — it never auto-retries
+  in a loop and never reboots. (2) Background ops are stopped with `stop` (Wi-Fi, nRF24, BLE,
+  802.15.4) or `subghz_stop` (CC1101). A screen always stops its op on exit.
 
 ## UI
 

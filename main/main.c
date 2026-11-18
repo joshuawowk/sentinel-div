@@ -26,10 +26,12 @@ static const sapp_info_t APP = {.name = "Sentinel DIV", .id = "div"};
 static void div_exit(void)
 {
     /* Leave the companion radios idle and the board in a clean state before the launcher
-     * restarts into another firmware. */
+     * restarts into another firmware. Tell the companion to stop, but do NOT delete the
+     * link driver here: a screen's reader task may be blocked reading it right now, and the
+     * restart that follows every exit resets the peripheral anyway. Deleting it under a live
+     * reader would be a use-after-free in the driver. */
     janos_stop_ops();
     janos_subghz_stop();
-    janos_stop();
     board_backlight(0);
     board_kbd_release();
     net_stop_for_launch();

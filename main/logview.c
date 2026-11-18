@@ -21,6 +21,7 @@ typedef struct {
     lv_timer_t *timer;
     lv_obj_t *run_label;
     bool running;
+    bool saw_busy;          /* a radio-lease "busy" refusal arrived (UI-thread only) */
 
     char start[MAX_START][64];
     int n_start;
@@ -57,6 +58,7 @@ static void append_row(const char *line)
         color = C_BAD;
     } else if (janos_is_busy_line(line)) {
         color = C_WARN;
+        s.saw_busy = true;      /* acted on in ui_tick (this runs on the UI task) */
     } else {
         janos_line_t cl;
         janos_parse_line(line, &cl);
@@ -95,6 +97,18 @@ static void ui_tick(lv_timer_t *t)
     }
     if (s.last_row) {
         lv_obj_scroll_to_view(s.last_row, LV_ANIM_OFF);
+    }
+    if (s.saw_busy) {
+        /* The companion refused on its radio lease. Surface it and mark the tool stopped so
+         * the user can Re-run; never auto-retry in a loop, and never reboot (per protocol). */
+        s.saw_busy = false;
+        if (s.running) {
+            s.running = false;
+            if (s.run_label) {
+                lv_label_set_text(s.run_label, LV_SYMBOL_PLAY "  Re-run");
+            }
+            div_status(&s.page, "companion busy — Re-run", C_WARN);
+        }
     }
 }
 

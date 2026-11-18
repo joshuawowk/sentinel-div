@@ -22,6 +22,7 @@ static char s_desc[48];
 
 static portMUX_TYPE s_rx_mux = portMUX_INITIALIZER_UNLOCKED;
 static int64_t s_last_rx_us;    /* 0 = never */
+static int s_rx_owners;         /* reader tasks that currently own the RX stream */
 
 esp_err_t janos_start(void)
 {
@@ -83,6 +84,30 @@ bool janos_ready(void)
 const char *janos_link_desc(void)
 {
     return s_installed ? s_desc : "companion link not started";
+}
+
+void janos_rx_acquire(void)
+{
+    portENTER_CRITICAL(&s_rx_mux);
+    s_rx_owners++;
+    portEXIT_CRITICAL(&s_rx_mux);
+}
+
+void janos_rx_release(void)
+{
+    portENTER_CRITICAL(&s_rx_mux);
+    if (s_rx_owners > 0) {
+        s_rx_owners--;
+    }
+    portEXIT_CRITICAL(&s_rx_mux);
+}
+
+bool janos_rx_busy(void)
+{
+    portENTER_CRITICAL(&s_rx_mux);
+    bool busy = s_rx_owners > 0;
+    portEXIT_CRITICAL(&s_rx_mux);
+    return busy;
 }
 
 void janos_note_rx(void)

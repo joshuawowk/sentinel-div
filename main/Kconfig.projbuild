@@ -5,10 +5,11 @@ config SDIV_COMPANION_UART_NUM
     default 1
     range 0 2
     help
-        The ESP32-P4 UART that talks to the companion radio board (JanOS, ESP32-C5).
-        UART0 is the console, so the companion is on UART1 by default. The TX/RX GPIOs
-        and baud are run-time settings (comp_tx, comp_rx, comp_baud) so a build does not
-        have to be rebuilt to re-wire the header; these are only the fallback defaults.
+        When the companion is reached over a hardware UART (the comp_link=uart setting),
+        this is the ESP32-P4 UART used. The console is USB-Serial-JTAG on USB-C, not a
+        UART, so UART0/1/2 are all free; UART1 is the default. (The companion is usually
+        reached over USB-A host CDC instead — see comp_link.) The TX/RX GPIOs and baud are
+        run-time settings (comp_tx, comp_rx, comp_baud), so these are only the fallbacks.
 
 config SDIV_COMPANION_TX_GPIO
     int "Companion UART TX GPIO (default)"
