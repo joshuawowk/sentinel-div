@@ -103,12 +103,17 @@ CONFIG_LWIP_TCP_SACK_OUT=y
 CONFIG_LWIP_MAX_SOCKETS=24
 CONFIG_LWIP_SO_RCVBUF=y
 
-# USB-A host: sapp_net's USB Ethernet (eth_usb.c) compiles against these even when no adapter
-# is installed. Harmless while the USB host is never installed (div is the on-board C6 and the
-# companion UART only; it never installs the USB host).
+# USB-A host: the default companion link is USB-A host CDC-ACM (janos_usb.c, iot_usbh_cdc),
+# to the companion's USB-serial bridge. The USB host is installed by the CDC driver. The hub
+# and enum-filter options also satisfy sapp_net's eth_usb.c compile; the big control-transfer
+# buffer lets a device's whole configuration descriptor be read.
 CONFIG_USB_HOST_HUBS_SUPPORTED=y
 CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK=y
 CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE=4096
+# iot_usbh_cdc: pin the bulk-IN transfer to one 64-byte max-packet. The component does not
+# round this up to the endpoint's MPS, and a CH343's bulk-IN endpoint is 64 B, so a larger
+# non-multiple size makes ESP-IDF reject the IN transfer. 64 is a whole packet for CH34x.
+CONFIG_IN_TRANSFER_BUFFER_SIZE=64
 # mDNS has 3 interface slots; the predefined soft-AP and default-Ethernet ones are unused.
 CONFIG_MDNS_PREDEF_NETIF_AP=n
 CONFIG_MDNS_PREDEF_NETIF_ETH=n

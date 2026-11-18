@@ -8,7 +8,7 @@
 #include <string.h>
 
 #define RING      48
-#define LINE_MAX  192
+#define LV_LINE_MAX  192
 #define MAX_ROWS  220
 #define MAX_START 4
 
@@ -29,7 +29,7 @@ typedef struct {
 
     /* reader(producer) -> UI timer(consumer) line ring */
     portMUX_TYPE mux;
-    char ring[RING][LINE_MAX];
+    char ring[RING][LV_LINE_MAX];
     volatile int head, tail;
     volatile unsigned dropped;
 } logview_t;
@@ -42,8 +42,8 @@ static void on_line(const char *line, void *ctx)
     (void)ctx;
     portENTER_CRITICAL(&s.mux);
     if (s.head - s.tail < RING) {
-        strncpy(s.ring[s.head % RING], line, LINE_MAX - 1);
-        s.ring[s.head % RING][LINE_MAX - 1] = '\0';
+        strncpy(s.ring[s.head % RING], line, LV_LINE_MAX - 1);
+        s.ring[s.head % RING][LV_LINE_MAX - 1] = '\0';
         s.head++;
     } else {
         s.dropped++;
@@ -83,14 +83,14 @@ static void ui_tick(lv_timer_t *t)
 {
     (void)t;
     for (;;) {
-        char line[LINE_MAX];
+        char line[LV_LINE_MAX];
         portENTER_CRITICAL(&s.mux);
         if (s.head == s.tail) {
             portEXIT_CRITICAL(&s.mux);
             break;
         }
-        strncpy(line, s.ring[s.tail % RING], LINE_MAX);
-        line[LINE_MAX - 1] = '\0';
+        strncpy(line, s.ring[s.tail % RING], LV_LINE_MAX);
+        line[LV_LINE_MAX - 1] = '\0';
         s.tail++;
         portEXIT_CRITICAL(&s.mux);
         append_row(line);

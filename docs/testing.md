@@ -34,8 +34,8 @@ tools/devrun.py apps/div/build/sentinel-div.bin "Sentinel DIV" -- \
 
 ### Exercising the companion headlessly
 
-With a JanOS C5 wired to the Tab5 Grove UART (TX53/RX54, 115200), use the console
-passthrough — no screen interaction needed:
+With the companion's USB-serial bridge (CH343, 1A86:55D3) on the Tab5's USB-A port — the
+default `comp_link=usb` — use the console passthrough; no screen interaction needed:
 
 ```bash
 PW=... # the app password (shown on screen / `password` on a USB console)
@@ -45,8 +45,10 @@ tools/sappctl.py -n sentinel-div.local --password "$PW" comp radio    # active r
 tools/sappctl.py -n sentinel-div.local --password "$PW" comp ping      # expect pong
 ```
 
-If `complink` shows the companion is not present, check the Grove wiring (TX↔RX crossed),
-the baud (`cfg comp_baud`), and that the C5 is powered and running JanOS.
+If `complink` shows the companion is not present: confirm the USB-serial bridge is on the
+Tab5's USB-A port (the device log should show `vid=0x1A86 pid=0x55D3`), that the C5 is powered
+and running JanOS, and that `comp_link` is `usb` (default). For a companion wired to a
+hardware UART instead, set `cfg comp_link uart` (Grove TX53/RX54 by default) and restart.
 
 ### On-screen
 

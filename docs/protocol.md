@@ -6,25 +6,33 @@ reverse-engineered JanOS side is summarised here; the authority is JanOS's own
 
 ## Transport
 
-- A hardware UART, **115200 8N1**, no flow control.
-- Default pins: the Tab5 **Grove** port, **TX = GPIO53, RX = GPIO54** (TX→companion RX,
-  RX←companion TX). These are the pins MonsterC5 uses for the C5.
-- Pins, baud and UART peripheral are run-time **settings** so the header can be re-wired
-  without a rebuild:
+The link is chosen at start from the `comp_link` setting and sits behind one facade
+(`janos.c`); everything above it (parser, screens) is transport-agnostic.
 
-  | setting | default (Kconfig) | meaning |
-  |---|---|---|
-  | `comp_uart` | 1 | P4 UART peripheral number (0 is the console) |
-  | `comp_tx` | 53 | Tab5 TX GPIO → companion console RX |
-  | `comp_rx` | 54 | Tab5 RX GPIO ← companion console TX |
-  | `comp_baud` | 115200 | console baud |
+**`comp_link=usb` (default): USB-A host CDC-ACM.** The companion's USB-serial bridge (a
+CH343, `1A86:55D3`) plugs into the Tab5's USB-A port and bridges JanOS's UART0 console.
+`janos_usb.c` (built on `iot_usbh_cdc`) installs the USB host, parses the device's CDC
+interfaces, opens the data interface, and sends CDC `SET_LINE_CODING` 115200 8N1 on the comm
+interface (the bridge powers up at 9600). The bulk-IN transfer is one 64-byte max packet
+(`CONFIG_IN_TRANSFER_BUFFER_SIZE=64`): ESP-IDF rejects an IN transfer that is not a whole
+number of packets, and a CH343's endpoint is 64 B.
 
-  Set them like any Sentinel setting (console `cfg`, or `sentinel/div.ini` on the SD card).
-- A 64 KiB PSRAM-backed RX ring absorbs bursts (file transfers, dense scan output).
+**`comp_link=uart`: a hardware UART**, 115200 8N1, for a companion wired to the Tab5 header
+rather than over USB. Settings:
 
-JanOS's console is an `esp_console` line REPL on its UART0. Its USB-Serial-JTAG console is
-disabled in that build, so the Tab5 drives UART0 directly (over the Grove wires or a USB
-serial bridge, per the setting).
+| setting | default | meaning |
+|---|---|---|
+| `comp_link` | `usb` | `usb` (USB-A CDC) or `uart` (hardware UART) |
+| `comp_uart` | 1 | P4 UART peripheral (uart link only) |
+| `comp_tx` | 53 | Tab5 TX GPIO → companion RX (Grove; uart link only) |
+| `comp_rx` | 54 | Tab5 RX GPIO ← companion TX (Grove; uart link only) |
+| `comp_baud` | 115200 | baud (uart link only) |
+
+Set them like any Sentinel setting (console `cfg`, or `sentinel/div.ini` on the SD card). The
+UART link uses a 64 KiB PSRAM-backed RX ring.
+
+JanOS's console is an `esp_console` line REPL on its UART0; its own USB-Serial-JTAG console is
+disabled in that build, which is why the companion is reached through the bridge on its UART0.
 
 ## Wire format
 

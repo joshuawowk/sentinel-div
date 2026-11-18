@@ -1,6 +1,7 @@
 dependencies:
   idf: ">=5.4"
+  # The companion is reached over USB-A host CDC-ACM (its USB-serial bridge). Same driver
+  # M5MonsterC5 uses. A hardware UART (esp_driver_uart, part of IDF) is the fallback link.
+  espressif/iot_usbh_cdc: "2.0.1"
   # LVGL, esp_hosted and esp_wifi_remote are pulled in transitively by the shared
-  # components (sapp_gfx, sapp_net). div adds no managed components of its own: the
-  # wireless radios live on the companion board, reached over a plain hardware UART
-  # (esp_driver_uart, part of IDF), so there is nothing extra to fetch here.
+  # components (sapp_gfx, sapp_net).

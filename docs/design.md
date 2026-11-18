@@ -58,18 +58,26 @@ harder-to-test architecture.
 ## Hardware and transport
 
 ```
- ┌───────────────────────┐   UART 115200 8N1    ┌──────────────────────────┐
- │  M5Stack Tab5 (P4)     │  Grove TX53 / RX54   │  JanOS companion (C5)     │
- │  apps/div — LVGL UI    │ ───────────────────▶ │  esp_console REPL, UART0  │
- │  Sentinel app          │ ◀─────────────────── │  CC1101 / nRF24 / BLE /   │
- │  C6 = mgmt plane only  │   [TOKEN] key=val    │  Wi-Fi / 802.15.4 radios  │
- └───────────────────────┘                       └──────────────────────────┘
+ ┌───────────────────────┐  USB-A host CDC-ACM   ┌───────────────┐  UART0   ┌───────────────┐
+ │  M5Stack Tab5 (P4)     │  (to a USB-serial     │ USB-serial    │ 115200   │ JanOS (C5)    │
+ │  apps/div — LVGL UI    │   bridge, e.g. CH343) │ bridge        │ 8N1      │ esp_console   │
+ │  Sentinel app          │ ────────────────────▶ │ 1A86:55D3     │ ───────▶ │ CC1101/nRF24/ │
+ │  C6 = mgmt plane only  │ ◀──────────────────── │ (on USB-A)    │ ◀─────── │ BLE/Wi-Fi/802 │
+ └───────────────────────┘   [TOKEN] key=val      └───────────────┘          └───────────────┘
 ```
 
-- **Link.** The Tab5 Grove port UART (TX=GPIO53, RX=GPIO54) to the C5's console UART0, at
-  115200 8N1. Pins and baud are run-time settings (`comp_tx`, `comp_rx`, `comp_baud`) with
-  the Kconfig values as defaults, so the header can be re-wired (M5Bus TX37/RX38, or a
-  USB-CDC bridge) without a rebuild. One RX ring, PSRAM-backed.
+- **Link (default): USB-A host CDC-ACM.** The companion's USB-serial bridge (a CH343,
+  `1A86:55D3`) plugs into the Tab5's USB-A port; JanOS's console (UART0) is bridged to it.
+  `janos_usb.c` installs the USB host (via `iot_usbh_cdc`), finds the CDC data interface, and
+  — because the bridge powers up at 9600 — sends CDC `SET_LINE_CODING` 115200 8N1 on the comm
+  interface. The bulk-IN transfer is pinned to one 64-byte max packet (a CH343's endpoint),
+  since ESP-IDF rejects an IN transfer that is not a whole number of packets. This matches
+  M5MonsterC5's proven USB path.
+- **Link (fallback): a hardware UART.** `comp_link=uart` uses a Tab5 UART instead (Grove
+  TX=GPIO53/RX=GPIO54 by default, 115200), for a companion wired to the header rather than
+  over USB. Pins/baud/UART are run-time settings (`comp_tx`/`comp_rx`/`comp_baud`/`comp_uart`).
+- The transport is chosen at start from the `comp_link` setting (`usb` default, or `uart`);
+  both sit behind one facade (`janos.c`), so screens and the parser are transport-agnostic.
 - **Presence.** The app sends `ping` and watches for `pong` to decide the companion is
   attached; tools show an "attach the companion" state until it is.
 - **Framing.** Plain newline (`\r\n`) terminated commands; replies are line-based text.

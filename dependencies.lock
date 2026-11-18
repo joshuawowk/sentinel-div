@@ -105,6 +105,24 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.2.2
+  espressif/iot_usbh_cdc:
+    component_hash: 3cd0f9f63fba11ac2903b61d0497f19a39f2f0286e58e9d73286ea8edd0fade9
+    dependencies:
+    - name: espressif/cmake_utilities
+      registry_url: https://components.espressif.com
+      require: private
+      version: '*'
+    - name: idf
+      require: private
+      version: '>=4.4.1'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32s2
+    - esp32s3
+    - esp32p4
+    version: 2.0.1
   espressif/mdns:
     component_hash: 2fa43caa78cc170842255bc7bf71f306bc815cae12e9496bfb12372423019ac7
     dependencies:
@@ -146,9 +164,10 @@ direct_dependencies:
 - espressif/esp_lcd_touch_gt911
 - espressif/esp_lcd_touch_st7123
 - espressif/esp_wifi_remote
+- espressif/iot_usbh_cdc
 - espressif/mdns
 - idf
 - lvgl/lvgl
-manifest_hash: c5552c38328973dec3d663b265abd8a21590bf1034d87e9928e1ec5564bf36f1
+manifest_hash: 28492278ee85fd4b76fb7cab241f224e2d611363fada75c1f6a330e49dba37c7
 target: esp32p4
 version: 2.0.0
