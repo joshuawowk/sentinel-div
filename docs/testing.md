@@ -22,6 +22,24 @@ cd apps/div
 idf.py build            # -> build/sentinel-div.bin  (~1.3 MB)
 ```
 
+## Verified on hardware (2026-11-18)
+
+Installed through Sentinel on the shared Tab5 with a JanOS 1.7.6 companion on a CH343 bridge
+(USB-A). End-to-end:
+
+```
+complink     -> link: USB-CDC 1a86:55d3 itf=1 @115200
+comp version -> JanOS version: 1.7.6
+comp radio   -> [RADIO_STATUS] active=none   (no CC1101/nRF24 module socketed)
+comp ping    -> pong
+```
+
+App installs, boots, runs stably, console + Return-to-Sentinel + launcher work. Two traps the
+bring-up surfaced, both fixed and documented here and in the sdkconfig: the Tab5's USB-A VBUS
+is gated off by default (power it via `board_set_usb_a_5v`), and
+`CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK` must stay off (with no filter set it rejects
+every device at enumeration).
+
 ## On a Tab5 (with a JanOS companion)
 
 The Tab5 and a JanOS ESP32-C5 are a shared bench; coordinate device-lock turns with the
