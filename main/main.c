@@ -32,6 +32,7 @@ static void div_exit(void)
      * reader would be a use-after-free in the driver. */
     janos_stop_ops();
     janos_subghz_stop();
+    board_set_usb_a_5v(false);      /* leave USB-A VBUS as Sentinel's board init does: off */
     board_backlight(0);
     board_kbd_release();
     net_stop_for_launch();

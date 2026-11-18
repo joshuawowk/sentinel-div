@@ -24,6 +24,7 @@
 #include "usb/usb_host.h"
 #include "usb/usb_helpers.h"
 #include "iot_usbh_cdc.h"
+#include "board.h"
 
 static const char *TAG = "div-usb";
 
@@ -194,6 +195,11 @@ static esp_err_t usb_start(void)
     }
     s_comm_itf = -1;
     strcpy(s_desc, "USB-CDC waiting for the companion");
+    /* The Tab5's USB-A VBUS is gated by IO expander E2 P3 (USB5V_EN); Sentinel's board init
+     * leaves it off (only a USB-stick turns it on). Power it before enumerating and let the
+     * companion's USB-serial bridge come up. Turned off again in div_exit. */
+    board_set_usb_a_5v(true);
+    vTaskDelay(pdMS_TO_TICKS(500));
     usbh_cdc_driver_config_t cfg = {
         .task_stack_size = 4096,
         .task_priority = 5,

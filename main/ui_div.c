@@ -320,7 +320,7 @@ void ui_div_start(void)
     lv_obj_remove_style_all(sp);
     lv_obj_set_flex_grow(sp, 1);
     lv_obj_set_height(sp, 1);
-    div_button(footer, LV_SYMBOL_HOME "  Return to launcher", on_launcher, NULL);
+    div_button(footer, LV_SYMBOL_HOME "  Return to Sentinel", on_launcher, NULL);
 
     lv_timer_create(home_status_tick, 1000, NULL);
     home_status_tick(NULL);
