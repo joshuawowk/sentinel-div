@@ -104,11 +104,16 @@ CONFIG_LWIP_MAX_SOCKETS=24
 CONFIG_LWIP_SO_RCVBUF=y
 
 # USB-A host: the default companion link is USB-A host CDC-ACM (janos_usb.c, iot_usbh_cdc),
-# to the companion's USB-serial bridge. The USB host is installed by the CDC driver. The hub
-# and enum-filter options also satisfy sapp_net's eth_usb.c compile; the big control-transfer
-# buffer lets a device's whole configuration descriptor be read.
+# to the companion's USB-serial bridge. The USB host is installed by the CDC driver. A hub
+# lets several devices share the port; the big control-transfer buffer lets a device's whole
+# configuration descriptor be read.
+#
+# Do NOT enable CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK here: with it on, ESP-IDF's
+# enumeration calls usb_host_config_t.enum_filter_cb and rejects every device when none is set
+# (iot_usbh_cdc installs the host and sets no filter). That aborted CH343 enumeration on the
+# bench ("ENUM: Abort request of enumeration process 0x55d3:0x1a86"). The KVM needs it (it
+# passes net_eth_enum_filter); div does not use USB Ethernet, so it stays off.
 CONFIG_USB_HOST_HUBS_SUPPORTED=y
-CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK=y
 CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE=4096
 # iot_usbh_cdc: pin the bulk-IN transfer to one 64-byte max-packet. The component does not
 # round this up to the endpoint's MPS, and a CH343's bulk-IN endpoint is 64 B, so a larger

@@ -125,6 +125,9 @@ static void set_line_coding(int comm_itf, uint16_t vid)
 static void usb_task(void *arg)
 {
     (void)arg;
+    /* Power USB-A VBUS now that the host is installed and its event loop is running, so the
+     * companion's USB-serial bridge enumerates as a clean hot-plug. */
+    board_set_usb_a_5v(true);
     for (;;) {
         xSemaphoreTake(s_lock, portMAX_DELAY);
         bool want_delete = s_want_delete;
