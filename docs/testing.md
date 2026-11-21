@@ -40,6 +40,19 @@ is gated off by default (power it via `board_set_usb_a_5v`), and
 `CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK` must stay off (with no filter set it rejects
 every device at enumeration).
 
+## Presence heartbeat fix (2026-11-20)
+
+The home grid and About page always showed "No companion — attach the C5" even with a working
+companion: `comp version`/`comp ping` answered and tools ran, but `complink` reported
+`present: no (last rx 4294967295 ms ago)`. Cause: `janos_present()` needs an RX byte within
+4 s, JanOS only speaks when spoken to, and the home/About screens have no reader — so nothing
+ever refreshed the last-RX timestamp. The documented `ping`/`pong` presence probe had never
+been implemented. Fixed by a 1 Hz idle heartbeat in `janos.c` that pings and reads the reply
+when no screen reader owns the stream; the three RX consumers now share one RX arbiter.
+Verified on the bench (JanOS 1.7.6 over USB-A CDC, bridge `1a86:55d3`): on a fresh boot, with
+no manual command issued, `complink` reports `present: yes (last rx ~350 ms ago)` and the home
+footer shows "✓ Companion linked" in green.
+
 ## On a Tab5 (with a JanOS companion)
 
 The Tab5 and a JanOS ESP32-C5 are a shared bench; coordinate device-lock turns with the
