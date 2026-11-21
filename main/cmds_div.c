@@ -29,7 +29,9 @@ static void cmd_comp(int argc, char **argv)
         console_err("usage: comp <command words...>");
         return;
     }
-    if (janos_rx_busy()) {
+    /* Claim the RX stream so neither a screen reader nor the presence heartbeat steals the
+     * reply bytes. Refuses at once if a screen tool owns it; waits out a brief heartbeat. */
+    if (!janos_rx_claim(1000)) {
         console_err("a screen tool is using the companion; close it first");
         return;
     }
@@ -46,8 +48,7 @@ static void cmd_comp(int argc, char **argv)
     janos_flush_input();
     janos_sendf("%s", line);
 
-    /* Drain reply lines for ~1.5 s. Safe only when no on-screen tool owns the UART; the
-     * home screen has no reader, so headless testing (sappctl) uses this between screens. */
+    /* Drain reply lines for ~1.5 s while we hold the stream. */
     janos_linebuf_t lb;
     janos_linebuf_reset(&lb);
     drain_ctx_t d = {0};
@@ -58,6 +59,7 @@ static void cmd_comp(int argc, char **argv)
             janos_linebuf_feed(&lb, buf, (size_t)got, drain_line, &d);
         }
     }
+    janos_rx_unclaim();
     console_ok("%d line(s)", d.count);
 }
 

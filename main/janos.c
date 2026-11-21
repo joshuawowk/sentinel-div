@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "freertos/semphr.h"
 #include "esp_timer.h"
 #include "esp_log.h"
@@ -17,13 +18,56 @@ static SemaphoreHandle_t s_tx_lock;
 
 static portMUX_TYPE s_rx_mux = portMUX_INITIALIZER_UNLOCKED;
 static int64_t s_last_rx_us;    /* 0 = never */
-static int s_rx_owners;         /* reader tasks that currently own the RX stream */
+
+/* RX stream ownership. There is one companion RX byte stream and exactly one consumer may
+ * read it at a time: a screen's reader task (long-lived while a tool is open), the console
+ * `comp` command (brief), or the presence heartbeat (brief). All three serialise on this
+ * mutex; s_reader_held is set while a *screen* reader owns it, so `comp` can refuse fast with
+ * a precise message rather than waiting out a long-lived reader. */
+static SemaphoreHandle_t s_rx_arb;
+static volatile bool s_reader_held;
+static TaskHandle_t s_hb_task;      /* presence heartbeat */
+
+/* Presence heartbeat. JanOS never speaks unprompted, so nothing refreshes the last-RX
+ * timestamp while the user sits on the home grid / About page (which have no reader). This
+ * task pings the companion when the RX stream is idle and reads the reply, so janos_present()
+ * reflects a truly attached-and-alive companion. It stands down whenever a screen reader owns
+ * the stream (that reader's own traffic keeps presence fresh) or the link is down. This is the
+ * ping/pong presence the design calls for. */
+static void heartbeat_task(void *arg)
+{
+    (void)arg;
+    char buf[128];
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        if (!s_backend || !s_backend->ready() || s_reader_held) {
+            continue;       /* no link, or a screen tool is driving the stream itself */
+        }
+        if (xSemaphoreTake(s_rx_arb, 0) != pdTRUE) {
+            continue;       /* someone is reading right now; don't steal bytes */
+        }
+        janos_flush_input();
+        janos_sendf("ping");
+        for (int waited = 0; waited < 250; waited += 50) {
+            if (janos_read(buf, sizeof(buf), 50) > 0) {
+                break;      /* any reply byte refreshes presence (janos_read notes RX) */
+            }
+        }
+        xSemaphoreGive(s_rx_arb);
+    }
+}
 
 esp_err_t janos_start(void)
 {
     if (!s_tx_lock) {
         s_tx_lock = xSemaphoreCreateMutex();
         if (!s_tx_lock) {
+            return ESP_ERR_NO_MEM;
+        }
+    }
+    if (!s_rx_arb) {
+        s_rx_arb = xSemaphoreCreateMutex();
+        if (!s_rx_arb) {
             return ESP_ERR_NO_MEM;
         }
     }
@@ -40,6 +84,9 @@ esp_err_t janos_start(void)
     esp_err_t err = s_backend->start();
     ESP_LOGI(TAG, "companion link (%s): %s -> %s", s_backend->name, s_backend->desc(),
              esp_err_to_name(err));
+    if (!s_hb_task) {
+        xTaskCreate(heartbeat_task, "div-hb", 4096, NULL, 4, &s_hb_task);
+    }
     return err;
 }
 
@@ -133,26 +180,45 @@ void janos_subghz_stop(void)
 
 void janos_rx_acquire(void)
 {
-    portENTER_CRITICAL(&s_rx_mux);
-    s_rx_owners++;
-    portEXIT_CRITICAL(&s_rx_mux);
+    if (s_rx_arb) {
+        xSemaphoreTake(s_rx_arb, portMAX_DELAY);
+    }
+    s_reader_held = true;       /* a long-lived screen reader now owns the stream */
 }
 
 void janos_rx_release(void)
 {
-    portENTER_CRITICAL(&s_rx_mux);
-    if (s_rx_owners > 0) {
-        s_rx_owners--;
+    s_reader_held = false;
+    if (s_rx_arb) {
+        xSemaphoreGive(s_rx_arb);
     }
-    portEXIT_CRITICAL(&s_rx_mux);
 }
 
 bool janos_rx_busy(void)
 {
-    portENTER_CRITICAL(&s_rx_mux);
-    bool busy = s_rx_owners > 0;
-    portEXIT_CRITICAL(&s_rx_mux);
-    return busy;
+    return s_reader_held;
+}
+
+bool janos_rx_claim(uint32_t to_ms)
+{
+    if (!s_rx_arb || s_reader_held) {
+        return false;           /* a screen tool owns the stream long-term: refuse fast */
+    }
+    if (xSemaphoreTake(s_rx_arb, pdMS_TO_TICKS(to_ms)) != pdTRUE) {
+        return false;           /* the heartbeat's brief probe did not clear in time */
+    }
+    if (s_reader_held) {        /* a reader slipped in between the checks: give it back */
+        xSemaphoreGive(s_rx_arb);
+        return false;
+    }
+    return true;
+}
+
+void janos_rx_unclaim(void)
+{
+    if (s_rx_arb) {
+        xSemaphoreGive(s_rx_arb);
+    }
 }
 
 uint32_t janos_since_rx_ms(void)

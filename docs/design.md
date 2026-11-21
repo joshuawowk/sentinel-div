@@ -78,8 +78,13 @@ harder-to-test architecture.
   over USB. Pins/baud/UART are run-time settings (`comp_tx`/`comp_rx`/`comp_baud`/`comp_uart`).
 - The transport is chosen at start from the `comp_link` setting (`usb` default, or `uart`);
   both sit behind one facade (`janos.c`), so screens and the parser are transport-agnostic.
-- **Presence.** The app sends `ping` and watches for `pong` to decide the companion is
-  attached; tools show an "attach the companion" state until it is.
+- **Presence.** JanOS never speaks unprompted, so a background heartbeat (`janos.c`) pings
+  the companion once a second whenever the RX stream is idle and reads the `pong`; the home
+  grid and About page show "Companion linked" while a reply has been heard within the last
+  few seconds (`janos_present()`), and "attach the C5" otherwise. The heartbeat stands down
+  while a tool screen's reader owns the stream — that reader's own traffic keeps presence
+  fresh — and all three RX consumers (screen reader, heartbeat, console `comp`) take turns on
+  one RX arbiter so none steals another's bytes.
 - **Framing.** Plain newline (`\r\n`) terminated commands; replies are line-based text.
   `janos_proto.c` (host-tested) classifies each line into a `[TOKEN]` machine line (token +
   `key=val` payload) or human text, strips the REPL's echo/ANSI, and recognises the

@@ -203,7 +203,7 @@ void logview_open_seq(const char *title, const char *const *start_cmds, int n, c
     if (!janos_ready()) {
         append_row("Companion link not started.");
     } else if (!janos_present()) {
-        append_row("Waiting for the companion board (attach the C5 to the Grove UART)...");
+        append_row("Waiting for the companion board (attach and power the JanOS C5)...");
     }
 
     s.reader_up = true;

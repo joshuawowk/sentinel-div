@@ -43,11 +43,18 @@ void janos_send_raw(const char *data, size_t n);
 void janos_stop_ops(void);      /* "stop"        — Wi-Fi / nRF24 / BLE / 802.15.4 */
 void janos_subghz_stop(void);   /* "subghz_stop" — CC1101 */
 
-/* RX ownership: a screen's reader task holds this while open so the console `comp` command
- * refuses rather than stealing bytes from it. Acquire/release are reference-counted. */
-void janos_rx_acquire(void);
+/* RX ownership. There is one companion RX byte stream and one consumer may read it at a time.
+ * A screen's reader task holds it for as long as the tool is open (acquire/release); the
+ * console `comp` command and the presence heartbeat take it only briefly. */
+void janos_rx_acquire(void);    /* screen reader: claim the stream for the tool's lifetime */
 void janos_rx_release(void);
-bool janos_rx_busy(void);       /* a reader currently owns the RX stream */
+bool janos_rx_busy(void);       /* a screen reader currently owns the RX stream */
+
+/* Brief exclusive use (the console `comp` command). Returns false at once if a screen tool
+ * owns the stream; otherwise waits up to to_ms for a heartbeat probe to finish. Pair a true
+ * return with janos_rx_unclaim(). */
+bool janos_rx_claim(uint32_t to_ms);
+void janos_rx_unclaim(void);
 
 /* Milliseconds since the last RX byte (UINT32_MAX if never). */
 uint32_t janos_since_rx_ms(void);
